@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fila de Ofertas">
+<title>Fila de Ofertas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%9F%3C/text%3E%3C/svg%3E">
+<style>
+  :root{--verde:#16a34a;--verde-escuro:#14532d;--fundo:#f3f6f3;--card:#fff;--texto:#1a1a1a;--muted:#5b6b5b;--borda:#dce5dc}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto)}
+  header{position:sticky;top:0;z-index:20;background:var(--verde-escuro);color:#fff;padding:10px 12px 8px}
+  .topo{display:flex;align-items:center;gap:8px}
+  .topo h1{font-size:19px;margin:0;flex:1}
+  #btn-atualizar{background:#fff;color:var(--verde-escuro);border:0;border-radius:20px;padding:8px 14px;font-size:15px;font-weight:700;cursor:pointer}
+  #btn-atualizar:disabled{opacity:.6}
+  #versao{font-size:12px;opacity:.85;margin-top:2px}
+  nav.abas{display:flex;gap:6px;margin-top:10px}
+  nav.abas button{flex:1;border:0;border-radius:10px;padding:9px 2px;font-size:13.5px;font-weight:600;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+  nav.abas button.ativa{background:#fff;color:var(--verde-escuro)}
+  main{padding:10px 10px 40px;max-width:640px;margin:0 auto}
+  .filtros{display:flex;gap:6px;margin:2px 0 10px}
+  .filtros button{flex:1;border:1.5px solid var(--verde);background:#fff;color:var(--verde-escuro);border-radius:20px;padding:8px 2px;font-size:14px;font-weight:700;cursor:pointer}
+  .filtros button.ativo{background:var(--verde);color:#fff}
+  .card{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:10px 12px;margin-bottom:9px;position:relative}
+  .card.enviado{border-color:var(--verde);background:#eefaf1}
+  .nome{font-weight:700;font-size:15.5px;line-height:1.3;padding-right:34px}
+  .meta{font-size:13.5px;color:var(--muted);margin-top:3px}
+  .preco{font-size:16px;font-weight:800;color:var(--verde-escuro)}
+  .loja{display:inline-block;font-size:11.5px;font-weight:700;border-radius:8px;padding:1px 7px;vertical-align:1px}
+  .loja.aliexpress{background:#fde8e8;color:#b91c1c}
+  .loja.shopee{background:#fff1e6;color:#c2410c}
+  .nota{font-size:13px;color:#8a6d00;background:#fff8e1;border-radius:8px;padding:5px 8px;margin-top:7px}
+  .anuncio{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:13.5px;background:#f7faf7;border:1px solid var(--borda);border-radius:8px;padding:8px;margin:8px 0 0}
+  .acoes{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+  .acoes button,.acoes a{flex:1;text-align:center;border:0;border-radius:9px;padding:10px 6px;font-size:14.5px;font-weight:700;cursor:pointer;text-decoration:none;min-width:110px}
+  .btn-copiar{background:var(--verde);color:#fff}
+  .btn-compartilhar{background:#128c4a;color:#fff}
+  .btn-abrir{background:#e8f0e8;color:var(--verde-escuro)}
+  .btn-adicionar{background:var(--verde);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  .colar{display:flex;gap:7px;margin-top:9px}
+  .colar input{flex:1;min-width:0;border:1.5px solid var(--borda);border-radius:9px;padding:9px;font-size:14px}
+  .colar button{border:0;border-radius:9px;padding:9px 12px;font-size:14px;font-weight:700;background:var(--verde);color:#fff;cursor:pointer;white-space:nowrap}
+  .menu-btn{position:absolute;top:6px;right:6px;border:0;background:none;font-size:20px;line-height:1;padding:6px 9px;cursor:pointer;color:var(--muted)}
+  .menu{position:absolute;top:38px;right:8px;z-index:15;background:#fff;border:1px solid var(--borda);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);overflow:hidden;min-width:190px}
+  .menu button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:11px 14px;font-size:14.5px;cursor:pointer}
+  .menu button:active{background:#eefaf1}
+  .vazio{text-align:center;color:var(--muted);padding:34px 12px;font-size:15px}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#1a1a1a;color:#fff;padding:11px 18px;border-radius:24px;font-size:14.5px;font-weight:600;z-index:50;transition:transform .25s;max-width:92vw;text-align:center}
+  #toast.mostrar{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <h1>🐟 Fila de Ofertas</h1>
+    <button id="btn-atualizar" type="button">⟳ Atualizar</button>
+  </div>
+  <div id="versao"></div>
+  <nav class="abas">
+    <button type="button" data-aba="pronto">✅ Pronto (<span id="n-pronto">0</span>)</button>
+    <button type="button" data-aba="aguardando_link">⏳ Aguardando link (<span id="n-aguardando">0</span>)</button>
+    <button type="button" data-aba="aguardando_promo">⏳ Aguardando promo (<span id="n-promo">0</span>)</button>
+  </nav>
+</header>
+<main id="conteudo"><div class="vazio">Carregando a fila…</div></main>
+<div id="toast" role="status"></div>
+
+<script>
+/*LOGIC-START*/
+// Lógica pura da fila (sem DOM) — testada em teste.mjs.
+function montarAnuncio(item) {
+  var lojaNome = item.loja === "shopee" ? "Shopee" : "AliExpress";
+  var linhas = [];
+  linhas.push("🎣 " + (item.chamada || "Olha isso!") + " 👀");
+  linhas.push("");
+  linhas.push(item.nome);
+  linhas.push("");
+  linhas.push("💰 " + item.preco + " " + (item.loja === "shopee" ? "na Shopee" : "no AliExpress"));
+  if (item.loja === "shopee") {
+    if (!item.semFreteGratisCupom) linhas.push("📦 Frete grátis com cupom");
+  } else {
+    linhas.push("📦 Produto internacional — confira frete e impostos no anúncio");
+  }
+  if (item.notaAnuncio) linhas.push(item.notaAnuncio);
+  linhas.push("");
+  linhas.push("🔗");
+  linhas.push(item.linkAfiliado || "");
+  return linhas.join("\n");
+}
+
+function filtrarPorLoja(itens, filtro) {
+  if (!filtro || filtro === "todos") return itens.slice();
+  return itens.filter(function (i) { return i.loja === filtro; });
+}
+
+function ordenar(itens) {
+  return itens
+    .map(function (item, idx) { return { item: item, idx: idx }; })
+    .sort(function (a, b) {
+      var qa = a.item.queda ? 0 : 1, qb = b.item.queda ? 0 : 1;
+      return qa - qb || a.idx - b.idx;
+    })
+    .map(function (x) { return x.item; });
+}
+
+// Mescla os dados novos (fila.json) com o progresso salvo no aparelho.
+// Preço/nota/item novo vêm dos dados; estado e link colado vêm do progresso.
+// Item que sumiu dos dados mas o Aron já mexeu (colou link/enviou) é mantido.
+function mesclarItens(dados, progresso) {
+  var pendentes = (dados.estadoInicial && dados.estadoInicial.prontosPendentes) || [];
+  var prog = (progresso && progresso.itens) || {};
+  var vistos = {};
+  var itens = (dados.itens || []).map(function (d) {
+    vistos[d.id] = true;
+    var p = prog[d.id] || {};
+    var estado = p.estado || (pendentes.indexOf(d.id) >= 0 ? "pronto" : d.estadoInicial);
+    return Object.assign({}, d, {
+      estado: estado,
+      linkAfiliado: p.linkAfiliado || d.linkAfiliado || null,
+      enviadoEm: p.enviadoEm || null
+    });
+  });
+  Object.keys(prog).forEach(function (id) {
+    var p = prog[id];
+    if (!vistos[id] && p.snapshot && (p.estado === "pronto" || p.estado === "aguardando_promo")) {
+      itens.push(Object.assign({}, p.snapshot, {
+        estado: p.estado,
+        linkAfiliado: p.linkAfiliado || p.snapshot.linkAfiliado || null,
+        enviadoEm: p.enviadoEm || null
+      }));
+    }
+  });
+  return itens;
+}
+
+function registrar(progresso, item, mudanca) {
+  var novo = JSON.parse(JSON.stringify(progresso || { itens: {} }));
+  if (!novo.itens) novo.itens = {};
+  var atual = novo.itens[item.id] || {};
+  novo.itens[item.id] = Object.assign({}, atual, mudanca, {
+    snapshot: {
+      id: item.id, nome: item.nome, loja: item.loja, preco: item.preco,
+      precoData: item.precoData, queda: !!item.queda, nota: item.nota || "",
+      chamada: item.chamada || "", linkProduto: item.linkProduto || null,
+      linkAfiliado: item.linkAfiliado || null, foto: item.foto || null,
+      estadoInicial: item.estadoInicial, semFreteGratisCupom: !!item.semFreteGratisCupom
+    }
+  });
+  return novo;
+}
+
+// Colar link de afiliado: anúncio vai pra Pronto. A aba/filtro da tela não mudam aqui.
+function aplicarLink(progresso, item, link) {
+  return registrar(progresso, item, { estado: "pronto", linkAfiliado: link });
+}
+function marcarEnviado(progresso, item, quando) {
+  return registrar(progresso, item, { estado: "aguardando_promo", enviadoEm: quando || null });
+}
+function desmarcarEnviado(progresso, item) {
+  return registrar(progresso, item, { estado: "pronto", enviadoEm: null });
+}
+function temNovidade(dados, versaoSalva) {
+  return !!dados && dados.versao !== versaoSalva;
+}
+/*LOGIC-END*/
+
+(function () {
+  var CHAVE_PROGRESSO = "fila-ofertas-progresso-v1";
+  var CHAVE_DADOS = "fila-ofertas-dados-v1";
+  var CHAVE_UI = "fila-ofertas-ui-v1";
+
+  var dados = null;
+  var progresso = ler(CHAVE_PROGRESSO) || { itens: {} };
+  var ui = ler(CHAVE_UI) || { aba: "aguardando_link", filtro: "todos", scroll: {} };
+  var menuAberto = null;
+  var toastTimer = null;
+
+  function ler(chave) {
+    try { var v = localStorage.getItem(chave); return v ? JSON.parse(v) : null; }
+    catch (e) { return null; }
+  }
+  function salvar(chave, valor) {
+    try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("mostrar");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("mostrar"); }, 3200);
+  }
+  function itens() { return dados ? mesclarItens(dados, progresso) : []; }
+  function porEstado(estado) {
+    return ordenar(itens().filter(function (i) { return i.estado === estado; }));
+  }
+
+  function render(manterScroll) {
+    var y = window.scrollY;
+    var prontos = porEstado("pronto");
+    var aguardando = porEstado("aguardando_link");
+    var promo = porEstado("aguardando_promo");
+    document.getElementById("n-pronto").textContent = prontos.length;
+    document.getElementById("n-aguardando").textContent = aguardando.length;
+    document.getElementById("n-promo").textContent = promo.length;
+    document.getElementById("versao").textContent = dados
+      ? "Versão " + dados.versao + " · atualizada em " + dados.atualizadoEm
+      : "";
+    document.querySelectorAll("nav.abas button").forEach(function (b) {
+      b.classList.toggle("ativa", b.dataset.aba === ui.aba);
+    });
+
+    var html = "";
+    if (ui.aba === "aguardando_link") {
+      var nAli = aguardando.filter(function (i) { return i.loja === "aliexpress"; }).length;
+      var nSho = aguardando.filter(function (i) { return i.loja === "shopee"; }).length;
+      html += '<div class="filtros">'
+        + botaoFiltro("todos", "Todos (" + aguardando.length + ")")
+        + botaoFiltro("aliexpress", "AliExpress (" + nAli + ")")
+        + botaoFiltro("shopee", "Shopee (" + nSho + ")")
+        + "</div>";
+      var lista = filtrarPorLoja(aguardando, ui.filtro);
+      html += lista.length ? lista.map(cardAguardando).join("")
+        : '<div class="vazio">Nenhum produto aguardando link aqui. 🎉</div>';
+    } else if (ui.aba === "pronto") {
+      html += prontos.length ? prontos.map(function (i) { return cardAnuncio(i, false); }).join("")
+        : '<div class="vazio">Nada pronto pra envio agora.</div>';
+    } else {
+      html += promo.length ? promo.map(function (i) { return cardAnuncio(i, true); }).join("")
+        : '<div class="vazio">Nada aguardando promo ainda.</div>';
+    }
+    document.getElementById("conteudo").innerHTML = html;
+    ligarEventos();
+    if (manterScroll) window.scrollTo(0, y);
+    salvar(CHAVE_UI, ui);
+  }
+
+  function botaoFiltro(valor, rotulo) {
+    return '<button type="button" data-filtro="' + valor + '"'
+      + (ui.filtro === valor ? ' class="ativo"' : "") + ">" + rotulo + "</button>";
+  }
+
+  function cabecalho(item) {
+    return '<div class="nome">' + (item.queda ? "🔻 " : "") + esc(item.nome) + "</div>"
+      + '<div class="meta"><span class="preco">' + esc(item.preco) + "</span> "
+      + '<span class="loja ' + item.loja + '">' + (item.loja === "shopee" ? "Shopee" : "AliExpress") + "</span>"
+      + (item.precoData ? " · preço de " + esc(item.precoData) : "") + "</div>"
+      + (item.nota ? '<div class="nota">' + esc(item.nota) + "</div>" : "");
+  }
+
+  function cardAguardando(item) {
+    return '<div class="card" data-id="' + esc(item.id) + '">'
+      + cabecalho(item)
+      + '<div class="acoes"><a class="btn-abrir" href="' + esc(item.linkProduto) + '" target="_blank" rel="noopener">Abrir produto</a></div>'
+      + '<div class="colar"><input type="url" inputmode="url" placeholder="Cole o link de afiliado" aria-label="Link de afiliado">'
+      + '<button type="button" data-acao="adicionar">Adicionar à fila</button></div>'
+      + "</div>";
+  }
+
+  function cardAnuncio(item, enviado) {
+    var semLink = !item.linkAfiliado;
+    var html = '<div class="card' + (enviado ? " enviado" : "") + '" data-id="' + esc(item.id) + '">'
+      + '<button type="button" class="menu-btn" data-acao="menu" aria-label="Opções">⋮</button>'
+      + cabecalho(item);
+    if (enviado) html += '<div class="meta">✅ Já enviado — aguardando promo pra reenviar</div>';
+    if (semLink) {
+      html += '<div class="colar"><input type="url" inputmode="url" placeholder="Cole o link de afiliado" aria-label="Link de afiliado">'
+        + '<button type="button" data-acao="salvar-link">Salvar link</button></div>';
+    } else {
+      html += '<pre class="anuncio">' + esc(montarAnuncio(item)) + "</pre>";
+    }
+    html += '<div class="acoes">'
+      + '<button type="button" class="btn-copiar" data-acao="copiar"' + (semLink ? " disabled" : "") + ">Copiar anúncio</button>"
+      + '<button type="button" class="btn-compartilhar" data-acao="compartilhar"' + (semLink ? " disabled" : "") + ">Compartilhar</button>"
+      + "</div>";
+    if (menuAberto === item.id) {
+      html += '<div class="menu">'
+        + (enviado
+          ? '<button type="button" data-acao="desmarcar">Desmarcar enviado</button>'
+          : '<button type="button" data-acao="marcar">Marcar enviado</button>')
+        + '<button type="button" data-acao="copiar">Copiar</button>'
+        + '<button type="button" data-acao="compartilhar">Compartilhar</button>'
+        + "</div>";
+    }
+    return html + "</div>";
+  }
+
+  function acharItem(id) {
+    return itens().filter(function (i) { return i.id === id; })[0];
+  }
+
+  function ligarEventos() {
+    document.querySelectorAll("[data-filtro]").forEach(function (b) {
+      b.onclick = function () { ui.filtro = b.dataset.filtro; render(false); };
+    });
+    document.querySelectorAll(".card").forEach(function (card) {
+      var item = acharItem(card.dataset.id);
+      if (!item) return;
+      card.querySelectorAll("[data-acao]").forEach(function (el) {
+        el.onclick = function () { acao(el.dataset.acao, item, card); };
+      });
+    });
+  }
+
+  function acao(nome, item, card) {
+    if (nome === "menu") {
+      menuAberto = menuAberto === item.id ? null : item.id;
+      render(true);
+    } else if (nome === "adicionar" || nome === "salvar-link") {
+      var input = card.querySelector("input");
+      var link = (input.value || "").trim();
+      if (!/^https?:\/\//i.test(link)) { toast("Cole um link válido primeiro."); input.focus(); return; }
+      progresso = aplicarLink(progresso, item, link);
+      salvar(CHAVE_PROGRESSO, progresso);
+      menuAberto = null;
+      render(true); // continua na mesma aba e no mesmo filtro
+      toast(nome === "adicionar"
+        ? "Adicionado à fila ✓ Continua aqui, pega o próximo."
+        : "Link salvo ✓");
+    } else if (nome === "marcar") {
+      progresso = marcarEnviado(progresso, item, new Date().toISOString());
+      salvar(CHAVE_PROGRESSO, progresso);
+      menuAberto = null;
+      render(true);
+      toast("Marcado como enviado ✓");
+    } else if (nome === "desmarcar") {
+      progresso = desmarcarEnviado(progresso, item);
+      salvar(CHAVE_PROGRESSO, progresso);
+      menuAberto = null;
+      render(true);
+      toast("Voltou pra Pronto para envio.");
+    } else if (nome === "copiar") {
+      copiar(item);
+    } else if (nome === "compartilhar") {
+      compartilhar(item);
+    }
+  }
+
+  function registrarEnvio(item) {
+    if (item.estado === "pronto") {
+      progresso = marcarEnviado(progresso, item, new Date().toISOString());
+      salvar(CHAVE_PROGRESSO, progresso);
+    }
+    menuAberto = null;
+  }
+
+  function copiarTexto(texto) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(texto);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = texto;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); resolve(); }
+      catch (e) { reject(e); }
+      document.body.removeChild(ta);
+    });
+  }
+
+  function copiar(item) {
+    if (!item.linkAfiliado) { toast("Cole o link de afiliado primeiro."); return; }
+    copiarTexto(montarAnuncio(item)).then(function () {
+      registrarEnvio(item);
+      render(true);
+      toast("Anúncio copiado ✓ Marcado como enviado.");
+    }).catch(function () {
+      toast("Não consegui copiar — segura o texto do anúncio e copia na mão.");
+    });
+  }
+
+  function compartilhar(item) {
+    if (!item.linkAfiliado) { toast("Cole o link de afiliado primeiro."); return; }
+    var texto = montarAnuncio(item);
+    registrarEnvio(item);
+    render(true);
+
+    function soTexto(aviso) {
+      if (navigator.share) {
+        if (aviso) toast(aviso);
+        navigator.share({ text: texto }).catch(function () {
+          copiarTexto(texto).then(function () { toast("Texto copiado ✓ Cola lá no grupo."); });
+        });
+      } else {
+        copiarTexto(texto).then(function () {
+          toast("Compartilhar não abriu aqui — texto copiado ✓ Cola lá no grupo.");
+        }).catch(function () {
+          window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
+        });
+      }
+    }
+
+    if (item.foto) {
+      fetch(item.foto).then(function (r) { return r.blob(); }).then(function (blob) {
+        var arquivo = new File([blob], "produto.jpg", { type: blob.type || "image/jpeg" });
+        if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+          return navigator.share({ files: [arquivo], text: texto });
+        }
+        soTexto("Foto não foi junto — compartilhando só o texto.");
+      }).catch(function () {
+        soTexto("Foto não carregou — compartilhando só o texto.");
+      });
+    } else {
+      soTexto("Sem foto conferida ainda — compartilhando só o texto.");
+    }
+  }
+
+  function buscarDados() {
+    return fetch("fila.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+
+  document.getElementById("btn-atualizar").onclick = function () {
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = "⟳ Atualizando…";
+    var versaoAntes = dados && dados.versao;
+    buscarDados().then(function (novos) {
+      var mudou = temNovidade(novos, versaoAntes);
+      dados = novos;
+      salvar(CHAVE_DADOS, dados);
+      render(true);
+      toast(mudou ? "Fila atualizada ✓" : "Já está na versão mais recente ✓");
+    }).catch(function () {
+      toast("Sem conexão — usando a versão salva no aparelho.");
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = "⟳ Atualizar";
+    });
+  };
+
+  document.querySelectorAll("nav.abas button").forEach(function (b) {
+    b.onclick = function () {
+      ui.scroll[ui.aba] = window.scrollY;
+      ui.aba = b.dataset.aba;
+      menuAberto = null;
+      render(false);
+      window.scrollTo(0, ui.scroll[ui.aba] || 0);
+    };
+  });
+  document.addEventListener("click", function (e) {
+    if (menuAberto && !e.target.closest(".card")) { menuAberto = null; render(true); }
+  });
+  window.addEventListener("beforeunload", function () {
+    ui.scroll[ui.aba] = window.scrollY;
+    salvar(CHAVE_UI, ui);
+  });
+
+  // Abertura: busca a fila; se falhar, usa a última versão salva no aparelho.
+  buscarDados().then(function (novos) {
+    dados = novos;
+    salvar(CHAVE_DADOS, dados);
+    render(false);
+    window.scrollTo(0, ui.scroll[ui.aba] || 0);
+  }).catch(function () {
+    dados = ler(CHAVE_DADOS);
+    if (dados) {
+      render(false);
+      toast("Sem conexão — usando a versão salva no aparelho.");
+    } else {
+      document.getElementById("conteudo").innerHTML =
+        '<div class="vazio">Não consegui carregar a fila. Confere a internet e toca em ⟳ Atualizar.</div>';
+    }
+  });
+})();
+</script>
+</body>
+</html>
